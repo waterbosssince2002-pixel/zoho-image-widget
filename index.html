@@ -37,7 +37,6 @@
       align-items: center;
       background: #ffffff;
     }
-    /* Left Column: Soft Gray Editorial Image Card */
     #left-col {
       height: 100%;
       display: flex;
@@ -58,7 +57,6 @@
       object-fit: contain;
       border-radius: 6px;
     }
-    /* Minimal Pill Pagination */
     #controls {
       display: none;
       align-items: center;
@@ -89,7 +87,6 @@
       font-weight: 500;
       padding: 0 4px;
     }
-    /* Right Column: Clean Editorial Typography */
     #right-col {
       height: 100%;
       display: flex;
@@ -150,7 +147,6 @@
     .pill-btn:hover {
       background: #e5e7eb;
     }
-    /* Fullscreen Lightbox Modal when clicking "Enlarge Chart" or image */
     #lightbox {
       display: none;
       position: fixed;
@@ -240,25 +236,26 @@
         const metaEl = document.getElementById("meta-line");
 
         if (pages.length > 1) {
-          metaEl.innerText = `${topicLabel}  /  Page ${pageNum} of ${pages.length}`;
+          metaEl.innerText = topicLabel + "  /  Page " + pageNum + " of " + pages.length;
         } else {
           metaEl.innerText = topicLabel;
         }
 
         const subEl = document.getElementById("article-subtitle");
-        if (pageObj.subtitle) {
-          subEl.innerText = pageObj.subtitle;
+        if (pageObj && pageObj.subtitle) {
+          subEl.innerText = String(pageObj.subtitle);
           subEl.style.display = "block";
         } else {
           subEl.style.display = "none";
         }
 
         const descEl = document.getElementById("article-desc");
-        if (pageObj.desc) {
-          if (/<[a-z][\s\S]*>/i.test(pageObj.desc)) {
-            descEl.innerHTML = pageObj.desc;
+        const descText = pageObj && pageObj.desc ? String(pageObj.desc) : "";
+        if (descText) {
+          if (/<[a-z][\s\S]*>/i.test(descText)) {
+            descEl.innerHTML = descText;
           } else {
-            descEl.innerText = pageObj.desc;
+            descEl.innerText = descText;
           }
         } else {
           descEl.innerText = "No description provided for this page.";
@@ -283,14 +280,14 @@
         const nextBtn = document.getElementById("next-btn");
         const actionRow = document.getElementById("action-row");
 
-        const pageObj = pages[index];
+        const pageObj = pages[index] || { image: null, subtitle: "", desc: "" };
         const pageNum = index + 1;
 
         renderRightColumn(pageObj, index);
 
         if (pages.length > 1) {
           controlsEl.style.display = "flex";
-          pageInfoEl.innerText = `${pageNum} / ${pages.length}`;
+          pageInfoEl.innerText = pageNum + " / " + pages.length;
           prevBtn.disabled = index === 0;
           nextBtn.disabled = index === pages.length - 1;
           imgEl.style.maxHeight = "calc(100vh - 120px)";
@@ -311,7 +308,7 @@
             noImgNote.style.cssText = "color:#9ca3af;font-size:13px;margin:auto;";
             leftColEl.insertBefore(noImgNote, controlsEl);
           }
-          noImgNote.innerText = `No image uploaded for Page ${pageNum}`;
+          noImgNote.innerText = "No image uploaded for Page " + pageNum;
           noImgNote.style.display = "block";
           return;
         }
@@ -329,12 +326,12 @@
         }
 
         statusEl.style.display = "block";
-        statusEl.innerText = `Loading page ${pageNum} of ${pages.length}...`;
+        statusEl.innerText = "Loading page " + pageNum + " of " + pages.length + "...";
 
         try {
           const item = pageObj.image;
-          const fileId = item.file_Id || item.id;
-          const fileName = (item.file_Name || "image.jpg").toLowerCase();
+          const fileId = item.file_Id || item.id || "";
+          const fileName = String(item.file_Name || "image.jpg").toLowerCase();
           const mimeType = fileName.endsWith(".png") ? "image/png" : "image/jpeg";
 
           const funcResp = await ZOHO.CRM.FUNCTIONS.execute(FUNCTION_NAME, {
@@ -350,7 +347,7 @@
             return;
           }
 
-          const dataUri = `data:${mimeType};base64,${b64.trim()}`;
+          const dataUri = "data:" + mimeType + ";base64," + String(b64).trim();
           cache[index] = dataUri;
 
           imgEl.onload = function() {
@@ -359,7 +356,7 @@
           };
           imgEl.src = dataUri;
         } catch (err) {
-          statusEl.innerText = "Error:\n" + JSON.stringify(err);
+          statusEl.innerText = "Error:\n" + (err && err.message ? err.message : JSON.stringify(err));
         }
       }
 
@@ -374,20 +371,21 @@
             RecordID: currentRecordId
           });
 
-          const record = recordResp.data[0];
+          const record = (recordResp && recordResp.data && recordResp.data[0]) || {};
 
-          topicLabel = record.Topic || "Article";
-          document.getElementById("article-title").innerText = record.Name || "";
+          topicLabel = record.Topic ? String(record.Topic) : "Article";
+          document.getElementById("article-title").innerText = record.Name ? String(record.Name) : "";
 
           pages = [];
           for (let i = 1; i <= 10; i++) {
-            const imgArr = record[`Image_${i}`];
-            const sub = record[`Subtitle_${i}`] || "";
-            const desc = record[`Description_${i}`] || "";
+            const imgField = record["Image_" + i];
+            const firstImg = Array.isArray(imgField) && imgField.length > 0 ? imgField[0] : null;
+            const sub = record["Subtitle_" + i] ? String(record["Subtitle_" + i]) : "";
+            const desc = record["Description_" + i] ? String(record["Description_" + i]) : "";
 
-            if ((imgArr && imgArr.length > 0) || sub || desc) {
+            if (firstImg || sub || desc) {
               pages.push({
-                image: (imgArr && imgArr.length > 0) ? imgArr[0] : null,
+                image: firstImg,
                 subtitle: sub,
                 desc: desc
               });
@@ -402,7 +400,7 @@
           await loadPage(0);
 
         } catch (err) {
-          statusEl.innerText = "Error:\n" + JSON.stringify(err);
+          statusEl.innerText = "Error:\n" + (err && err.message ? err.message : JSON.stringify(err));
         }
       });
 
