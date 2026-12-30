@@ -47,20 +47,17 @@
     const sdkScript = document.createElement("script");
     sdkScript.src = sdkUrl;
     sdkScript.onload = startWidget;
-    sdkScript.onerror = function() {
-      document.getElementById("status").innerText = "Error: Could not load SDK";
-    };
     document.head.appendChild(sdkScript);
 
     function startWidget() {
       const statusEl = document.getElementById("status");
-      statusEl.innerText = "Step 1: SDK loaded! Waiting for Zoho...";
+      statusEl.innerText = "Waiting for Zoho...";
 
       const IMAGE_FIELD_API_NAME = "Image_1"; 
       const CONNECTION_NAME = "crm_image_reader";
 
       ZOHO.embeddedApp.on("PageLoad", async function(data) {
-        statusEl.innerText = "Step 2: Fetching record...";
+        statusEl.innerText = "Loading chart...";
         try {
           const recordId = Array.isArray(data.EntityId) ? data.EntityId[0] : data.EntityId;
           const entityName = data.Entity || "Articles";
@@ -74,59 +71,49 @@
           const imageField = record[IMAGE_FIELD_API_NAME];
 
           if (!imageField || imageField.length === 0) {
-            statusEl.innerText = "Error: No image in " + IMAGE_FIELD_API_NAME;
+            statusEl.innerText = "No image uploaded.";
             return;
           }
 
           const fileId = imageField[0].file_Id || imageField[0].id;
-          const fileName = (imageField[0].file_Name || "image.png").toLowerCase();
-          const mimeType = fileName.endsWith(".jpg") || fileName.endsWith(".jpeg") ? "image/jpeg" : "image/png";
+          const downloadUrl = `${apiBase}/${entityName}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`;
 
-          statusEl.innerText = "Step 3: Downloading via Connection...";
-
-          const fileResp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
-            url: `${apiBase}/${entityName}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`,
+          // Fetch as binary arraybuffer via Zoho HTTP / Connection
+          const resp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
+            url: downloadUrl,
             method: "GET",
-            param_type: 1
+            param_type: 1,
+            response_type: "blob"
           });
 
-          let rawData = fileResp;
-          if (fileResp && fileResp.details && fileResp.details.statusMessage !== undefined) {
-            rawData = fileResp.details.statusMessage;
-          }
-
-          if (typeof rawData === "object" && rawData !== null) {
-            statusEl.innerText = "API Response:\n" + JSON.stringify(rawData, null, 2);
-            return;
-          }
-
-          let imgSrc = "";
-          if (typeof rawData === "string") {
-            if (rawData.startsWith("data:image")) {
-              imgSrc = rawData;
-            } else if (/^[A-Za-z0-9+/=\r\n]+$/.test(rawData.trim().slice(0, 100))) {
-              imgSrc = `data:${mimeType};base64,${rawData.trim()}`;
-            } else {
-              let binary = "";
-              for (let i = 0; i < rawData.length; i++) {
-                binary += String.fromCharCode(rawData.charCodeAt(i) & 0xff);
-              }
-              imgSrc = `data:${mimeType};base64,${btoa(binary)}`;
-            }
-          }
+          let payload = resp && resp.details && resp.details.statusMessage !== undefined ? resp.details.statusMessage : resp;
 
           const imgEl = document.getElementById("chart-img");
           imgEl.onload = function() {
             statusEl.style.display = "none";
             imgEl.style.display = "block";
           };
+
+          if (payload instanceof Blob) {
+            imgEl.src = URL.createObjectURL(payload);
+            return;
+          }
+
+          // Fallback: Use Zoho's direct CRM thumbnail/preview endpoint in browser session
+          const crmOrigin = document.referrer ? new URL(document.referrer).origin : ("https://" + "https://zoho.com");
+          const directPreviewUrl = `${crmOrigin}/crm/EntityImageAttach.do?action_type=download&entity=${entityName}&id=${recordId}&encfileid=${encodeURIComponent(fileId)}`;
+          
           imgEl.onerror = function() {
-            statusEl.innerText = "Decode failed. Preview:\n" + String(rawData).slice(0, 200);
+            statusEl.innerText = "Could not render direct preview. Trying alternate URL...";
+            imgEl.onerror = function() {
+              statusEl.innerText = "Preview blocked by browser permissions. Payload type: " + typeof payload;
+            };
+            imgEl.src = `${crmOrigin}/crm/viewImage?module=${entityName}&recordId=${recordId}&fileId=${encodeURIComponent(fileId)}`;
           };
-          imgEl.src = imgSrc;
+          imgEl.src = directPreviewUrl;
 
         } catch (err) {
-          statusEl.innerText = "Debug Error:\n" + JSON.stringify(err);
+          statusEl.innerText = "Error: " + JSON.stringify(err);
         }
       });
 
