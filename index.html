@@ -89,15 +89,20 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
-      padding: 12px 16px;
+      padding: 16px 20px;
       overflow-y: auto;
       background: rgba(255, 255, 255, 0.02);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 10px;
     }
-    #badge {
+    #badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .badge {
       display: inline-block;
-      width: fit-content;
       font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
@@ -106,7 +111,10 @@
       background: rgba(96, 165, 250, 0.12);
       padding: 4px 10px;
       border-radius: 6px;
-      margin-bottom: 12px;
+    }
+    .page-badge {
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.14);
     }
     #article-title {
       margin: 0 0 8px 0;
@@ -131,7 +139,6 @@
       color: #dcdcdc;
       white-space: pre-wrap;
     }
-    /* Responsive stack on narrow screens */
     @media (max-width: 720px) {
       html, body { overflow-y: auto; }
       #layout { grid-template-columns: 1fr; height: auto; }
@@ -152,7 +159,10 @@
     </div>
 
     <div id="right-col">
-      <span id="badge">Article Overview</span>
+      <div id="badge-row">
+        <span id="badge" class="badge">Article</span>
+        <span id="page-tag" class="badge page-badge" style="display:none;">Page 1</span>
+      </div>
       <h1 id="article-title"></h1>
       <h2 id="article-subtitle"></h2>
       <div id="article-desc"></div>
@@ -168,6 +178,7 @@
     sdkScript.onload = startWidget;
     document.head.appendChild(sdkScript);
 
+    let currentRecord = {};
     let images = [];
     let currentIndex = 0;
     let currentRecordId = "";
@@ -179,6 +190,42 @@
 
       const IMAGE_FIELD_API_NAME = "Image_1"; 
       const FUNCTION_NAME = "get_article_image_b64";
+
+      function renderRightColumn(pageNumber) {
+        const subtitleKey = `Subtitle_${pageNumber}`;
+        const descKey = `Description_${pageNumber}`;
+
+        const subtitleVal = currentRecord[subtitleKey] || "";
+        const descVal = currentRecord[descKey] || "";
+
+        const pageTagEl = document.getElementById("page-tag");
+        if (images.length > 1) {
+          pageTagEl.innerText = `Page ${pageNumber} of ${images.length}`;
+          pageTagEl.style.display = "inline-block";
+        } else {
+          pageTagEl.style.display = "none";
+        }
+
+        const subEl = document.getElementById("article-subtitle");
+        if (subtitleVal) {
+          subEl.innerText = subtitleVal;
+          subEl.style.display = "block";
+        } else {
+          subEl.style.display = "none";
+        }
+
+        const descEl = document.getElementById("article-desc");
+        if (descVal) {
+          // Supports both plain Multi-Line text and Rich-Text HTML fields automatically
+          if (/<[a-z][\s\S]*>/i.test(descVal)) {
+            descEl.innerHTML = descVal;
+          } else {
+            descEl.innerText = descVal;
+          }
+        } else {
+          descEl.innerText = "No description provided for this page.";
+        }
+      }
 
       window.changePage = function(delta) {
         const nextIndex = currentIndex + delta;
@@ -196,9 +243,12 @@
         const prevBtn = document.getElementById("prev-btn");
         const nextBtn = document.getElementById("next-btn");
 
+        const pageNum = index + 1;
+        renderRightColumn(pageNum);
+
         if (images.length > 1) {
           controlsEl.style.display = "flex";
-          pageInfoEl.innerText = `Page ${index + 1} of ${images.length}`;
+          pageInfoEl.innerText = `Page ${pageNum} of ${images.length}`;
           prevBtn.disabled = index === 0;
           nextBtn.disabled = index === images.length - 1;
           imgEl.style.maxHeight = "calc(100vh - 96px)";
@@ -215,7 +265,7 @@
         }
 
         statusEl.style.display = "block";
-        statusEl.innerText = `Loading page ${index + 1} of ${images.length}...`;
+        statusEl.innerText = `Loading page ${pageNum} of ${images.length}...`;
 
         try {
           const item = images[index];
@@ -260,38 +310,14 @@
             RecordID: currentRecordId
           });
 
-          const record = recordResp.data[0];
+          currentRecord = recordResp.data[0];
 
-          // Populate Right Column Text Fields
-          const topic = record.Topic || "Article";
-          const title = record.Name || "";
-          const subtitle = record.Subtitle_1 || "";
-          const desc = record.Description_1 || record.Description_4 || "No description provided.";
+          document.getElementById("badge").innerText = currentRecord.Topic || "Article";
+          document.getElementById("article-title").innerText = currentRecord.Name || "";
 
-          document.getElementById("badge").innerText = topic;
-          document.getElementById("article-title").innerText = title;
-
-          const subEl = document.getElementById("article-subtitle");
-          if (subtitle) {
-            subEl.innerText = subtitle;
-            subEl.style.display = "block";
-          } else {
-            subEl.style.display = "none";
-          }
-
-          const descEl = document.getElementById("article-desc");
-          // Render HTML safely if Description_4 (Rich Text) is used, otherwise plain text
-          if (record.Description_1) {
-            descEl.innerText = record.Description_1;
-          } else if (record.Description_4) {
-            descEl.innerHTML = record.Description_4;
-          } else {
-            descEl.innerText = "No description provided.";
-          }
-
-          // Load Left Column Image(s)
-          const imageField = record[IMAGE_FIELD_API_NAME];
+          const imageField = currentRecord[IMAGE_FIELD_API_NAME];
           if (!imageField || imageField.length === 0) {
+            renderRightColumn(1);
             statusEl.style.display = "none";
             document.getElementById("left-col").innerHTML = "<div style='color:#888;font-size:13px;'>No image uploaded</div>";
             document.getElementById("layout").style.display = "grid";
@@ -311,4 +337,3 @@
     }
   </script>
 </body>
-</html>
