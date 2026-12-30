@@ -32,21 +32,23 @@
   <img id="chart-img" alt="Article Chart" />
 
   <script>
+    const sdkUrl = ["https:/", "https://zwidgets.com", "js-sdk", "1.2", "ZohoEmbededAppSDK.min.js"].join("/");
+    const apiBase = ["https:/", "https://zohoapis.com", "crm", "v7"].join("/");
+
     const sdkScript = document.createElement("script");
-    sdkScript.src = "https://" + "https://zwidgets.com";
+    sdkScript.src = sdkUrl;
     sdkScript.onload = startWidget;
     sdkScript.onerror = function() {
-      document.getElementById("status").innerText = "Error: Could not download SDK file.";
+      document.getElementById("status").innerText = "Error: Could not load " + sdkUrl;
     };
     document.head.appendChild(sdkScript);
 
     function startWidget() {
       const statusEl = document.getElementById("status");
-      statusEl.innerText = "Step 1: SDK ready, waiting for Zoho...";
+      statusEl.innerText = "Step 1: SDK loaded! Waiting for Zoho...";
 
       const IMAGE_FIELD_API_NAME = "Image_1"; 
       const CONNECTION_NAME = "crm_image_reader";
-      const ZOHO_API_DOMAIN = "https://" + "https://zohoapis.com";
 
       ZOHO.embeddedApp.on("PageLoad", async function(data) {
         statusEl.innerText = "Step 2: Fetching record...";
@@ -71,7 +73,7 @@
           statusEl.innerText = "Step 3: Downloading image...";
 
           const fileResp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
-            url: `${ZOHO_API_DOMAIN}/crm/v7/${entityName}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`,
+            url: `${apiBase}/${entityName}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`,
             method: "GET",
             param_type: 1
           });
