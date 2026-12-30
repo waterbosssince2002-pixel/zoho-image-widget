@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <script src="https://zwidgets.com"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      background: transparent;
+      font-family: sans-serif;
+    }
+    #chart-img {
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      border-radius: 6px;
+      display: none;
+    }
+    #status {
+      color: #666;
+      font-size: 13px;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="status">Loading image...</div>
+  <img id="chart-img" alt="Article Chart" />
+
+  <script>
+    const MODULE_API_NAME = "Articles"; 
+    const IMAGE_FIELD_API_NAME = "Image_1"; 
+    const CONNECTION_NAME = "crm_image_reader";
+
+    ZOHO.embeddedApp.on("PageLoad", async function(data) {
+      try {
+        const recordId = data.EntityId[0];
+
+        const recordResp = await ZOHO.CRM.API.getRecord({
+          Entity: MODULE_API_NAME,
+          RecordID: recordId
+        });
+
+        const record = recordResp.data[0];
+        const imageField = record[IMAGE_FIELD_API_NAME];
+
+        if (!imageField || imageField.length === 0) {
+          document.getElementById("status").innerText = "No image uploaded.";
+          return;
+        }
+
+        const fileId = imageField[0].file_Id || imageField[0].id;
+
+        const fileResp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
+          url: `https://zohoapis.com{MODULE_API_NAME}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`,
+          method: "GET",
+          param_type: 1
+        });
+
+        const imgEl = document.getElementById("chart-img");
+        imgEl.src = fileResp; 
+        imgEl.style.display = "block";
+        document.getElementById("status").style.display = "none";
+
+      } catch (err) {
+        console.error(err);
+        document.getElementById("status").innerText = "Unable to load image preview.";
+      }
+    });
+
+    ZOHO.embeddedApp.init();
+  </script>
+</body>
+</html>
