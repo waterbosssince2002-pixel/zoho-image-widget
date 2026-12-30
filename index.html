@@ -41,6 +41,7 @@
   <script>
     const sdkHost = "live." + "zwidgets" + ".com";
     const apiHost = "www." + "zohoapis" + ".com";
+    const crmHost = "crm." + "zoho" + ".com";
     const sdkUrl = "https://" + sdkHost + "/js-sdk/1.2/ZohoEmbededAppSDK.min.js";
     const apiBase = "https://" + apiHost + "/crm/v7";
 
@@ -76,41 +77,26 @@
           }
 
           const fileId = imageField[0].file_Id || imageField[0].id;
-          const downloadUrl = `${apiBase}/${entityName}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`;
-
-          // Fetch as binary arraybuffer via Zoho HTTP / Connection
-          const resp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
-            url: downloadUrl,
-            method: "GET",
-            param_type: 1,
-            response_type: "blob"
-          });
-
-          let payload = resp && resp.details && resp.details.statusMessage !== undefined ? resp.details.statusMessage : resp;
-
           const imgEl = document.getElementById("chart-img");
+
           imgEl.onload = function() {
             statusEl.style.display = "none";
             imgEl.style.display = "block";
           };
 
-          if (payload instanceof Blob) {
-            imgEl.src = URL.createObjectURL(payload);
-            return;
-          }
+          // Try Zoho CRM's native direct image endpoints using your active browser session
+          const crmOrigin = "https://" + crmHost;
+          const url1 = `${crmOrigin}/crm/EntityImageAttach.do?action_type=download&entity=${entityName}&id=${recordId}&encfileid=${encodeURIComponent(fileId)}`;
+          const url2 = `${crmOrigin}/crm/viewImage?module=${entityName}&recordId=${recordId}&fileId=${encodeURIComponent(fileId)}`;
 
-          // Fallback: Use Zoho's direct CRM thumbnail/preview endpoint in browser session
-          const crmOrigin = document.referrer ? new URL(document.referrer).origin : ("https://" + "https://zoho.com");
-          const directPreviewUrl = `${crmOrigin}/crm/EntityImageAttach.do?action_type=download&entity=${entityName}&id=${recordId}&encfileid=${encodeURIComponent(fileId)}`;
-          
           imgEl.onerror = function() {
-            statusEl.innerText = "Could not render direct preview. Trying alternate URL...";
             imgEl.onerror = function() {
-              statusEl.innerText = "Preview blocked by browser permissions. Payload type: " + typeof payload;
+              statusEl.innerText = "Direct preview blocked by browser cookies. Let me know and we will use a 5-line Zoho Function to return Base64!";
             };
-            imgEl.src = `${crmOrigin}/crm/viewImage?module=${entityName}&recordId=${recordId}&fileId=${encodeURIComponent(fileId)}`;
+            imgEl.src = url2;
           };
-          imgEl.src = directPreviewUrl;
+
+          imgEl.src = url1;
 
         } catch (err) {
           statusEl.innerText = "Error: " + JSON.stringify(err);
