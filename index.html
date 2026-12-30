@@ -1,174 +1,3 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #f0f0f0;
-    }
-    #status {
-      color: #ffffff;
-      background: #222;
-      border: 1px solid #444;
-      border-radius: 6px;
-      font-size: 13px;
-      padding: 12px 16px;
-      margin: 20px auto;
-      max-width: 90%;
-      width: fit-content;
-      word-break: break-all;
-      white-space: pre-wrap;
-    }
-    #layout {
-      display: none;
-      width: 100%;
-      height: 100%;
-      padding: 16px 20px;
-      gap: 28px;
-      grid-template-columns: 1.1fr 1fr;
-      align-items: stretch;
-    }
-    /* Left Column: Image Viewer */
-    #left-col {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      padding: 12px;
-      overflow: hidden;
-      position: relative;
-    }
-    #chart-img {
-      max-width: 100%;
-      max-height: calc(100vh - 60px);
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      border-radius: 6px;
-    }
-    #controls {
-      display: none;
-      align-items: center;
-      gap: 12px;
-      margin-top: 10px;
-      background: rgba(25, 25, 25, 0.95);
-      border: 1px solid #444;
-      padding: 4px 14px;
-      border-radius: 20px;
-      color: #fff;
-      font-size: 12px;
-    }
-    #controls button {
-      background: #3a3a3a;
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 4px 10px;
-      cursor: pointer;
-      font-size: 12px;
-    }
-    #controls button:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-    /* Right Column: Website-Style Content */
-    #right-col {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      padding: 16px 20px;
-      overflow-y: auto;
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-    }
-    #badge-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #60a5fa;
-      background: rgba(96, 165, 250, 0.12);
-      padding: 4px 10px;
-      border-radius: 6px;
-    }
-    .page-badge {
-      color: #a7f3d0;
-      background: rgba(16, 185, 129, 0.14);
-    }
-    #article-title {
-      margin: 0 0 8px 0;
-      font-size: 20px;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1.3;
-    }
-    #article-subtitle {
-      margin: 0 0 16px 0;
-      font-size: 15px;
-      font-weight: 500;
-      color: #a3b3c9;
-      line-height: 1.4;
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    #article-desc {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.65;
-      color: #dcdcdc;
-      white-space: pre-wrap;
-    }
-    @media (max-width: 720px) {
-      html, body { overflow-y: auto; }
-      #layout { grid-template-columns: 1fr; height: auto; }
-    }
-  </style>
-</head>
-<body>
-  <div id="status">Loading Zoho SDK...</div>
-
-  <div id="layout">
-    <div id="left-col">
-      <img id="chart-img" alt="Article Chart" />
-      <div id="controls">
-        <button id="prev-btn" onclick="changePage(-1)">◀ Prev</button>
-        <span id="page-info">Page 1 of 1</span>
-        <button id="next-btn" onclick="changePage(1)">Next ▶</button>
-      </div>
-    </div>
-
-    <div id="right-col">
-      <div id="badge-row">
-        <span id="badge" class="badge">Article</span>
-        <span id="page-tag" class="badge page-badge" style="display:none;">Page 1</span>
-      </div>
-      <h1 id="article-title"></h1>
-      <h2 id="article-subtitle"></h2>
-      <div id="article-desc"></div>
-    </div>
-  </div>
-
   <script>
     const sdkHost = "live." + "zwidgets" + ".com";
     const sdkUrl = "https://" + sdkHost + "/js-sdk/1.2/ZohoEmbededAppSDK.min.js";
@@ -178,8 +7,7 @@
     sdkScript.onload = startWidget;
     document.head.appendChild(sdkScript);
 
-    let currentRecord = {};
-    let images = [];
+    let pages = [];
     let currentIndex = 0;
     let currentRecordId = "";
     const cache = {};
@@ -188,39 +16,33 @@
       const statusEl = document.getElementById("status");
       statusEl.innerText = "Waiting for Zoho...";
 
-      const IMAGE_FIELD_API_NAME = "Image_1"; 
       const FUNCTION_NAME = "get_article_image_b64";
 
-      function renderRightColumn(pageNumber) {
-        const subtitleKey = `Subtitle_${pageNumber}`;
-        const descKey = `Description_${pageNumber}`;
-
-        const subtitleVal = currentRecord[subtitleKey] || "";
-        const descVal = currentRecord[descKey] || "";
-
+      function renderRightColumn(pageObj, pageIndex) {
+        const pageNum = pageIndex + 1;
         const pageTagEl = document.getElementById("page-tag");
-        if (images.length > 1) {
-          pageTagEl.innerText = `Page ${pageNumber} of ${images.length}`;
+
+        if (pages.length > 1) {
+          pageTagEl.innerText = `Page ${pageNum} of ${pages.length}`;
           pageTagEl.style.display = "inline-block";
         } else {
           pageTagEl.style.display = "none";
         }
 
         const subEl = document.getElementById("article-subtitle");
-        if (subtitleVal) {
-          subEl.innerText = subtitleVal;
+        if (pageObj.subtitle) {
+          subEl.innerText = pageObj.subtitle;
           subEl.style.display = "block";
         } else {
           subEl.style.display = "none";
         }
 
         const descEl = document.getElementById("article-desc");
-        if (descVal) {
-          // Supports both plain Multi-Line text and Rich-Text HTML fields automatically
-          if (/<[a-z][\s\S]*>/i.test(descVal)) {
-            descEl.innerHTML = descVal;
+        if (pageObj.desc) {
+          if (/<[a-z][\s\S]*>/i.test(pageObj.desc)) {
+            descEl.innerHTML = pageObj.desc;
           } else {
-            descEl.innerText = descVal;
+            descEl.innerText = pageObj.desc;
           }
         } else {
           descEl.innerText = "No description provided for this page.";
@@ -229,7 +51,7 @@
 
       window.changePage = function(delta) {
         const nextIndex = currentIndex + delta;
-        if (nextIndex >= 0 && nextIndex < images.length) {
+        if (nextIndex >= 0 && nextIndex < pages.length) {
           currentIndex = nextIndex;
           loadPage(currentIndex);
         }
@@ -237,25 +59,49 @@
 
       async function loadPage(index) {
         const layoutEl = document.getElementById("layout");
+        const leftColEl = document.getElementById("left-col");
         const imgEl = document.getElementById("chart-img");
         const controlsEl = document.getElementById("controls");
         const pageInfoEl = document.getElementById("page-info");
         const prevBtn = document.getElementById("prev-btn");
         const nextBtn = document.getElementById("next-btn");
 
+        const pageObj = pages[index];
         const pageNum = index + 1;
-        renderRightColumn(pageNum);
 
-        if (images.length > 1) {
+        renderRightColumn(pageObj, index);
+
+        if (pages.length > 1) {
           controlsEl.style.display = "flex";
-          pageInfoEl.innerText = `Page ${pageNum} of ${images.length}`;
+          pageInfoEl.innerText = `Page ${pageNum} of ${pages.length}`;
           prevBtn.disabled = index === 0;
-          nextBtn.disabled = index === images.length - 1;
+          nextBtn.disabled = index === pages.length - 1;
           imgEl.style.maxHeight = "calc(100vh - 96px)";
         } else {
           controlsEl.style.display = "none";
           imgEl.style.maxHeight = "calc(100vh - 56px)";
         }
+
+        // If this page has text (Subtitle/Description) but no image uploaded yet
+        if (!pageObj.image) {
+          statusEl.style.display = "none";
+          layoutEl.style.display = "grid";
+          imgEl.style.display = "none";
+          let noImgNote = document.getElementById("no-img-note");
+          if (!noImgNote) {
+            noImgNote = document.createElement("div");
+            noImgNote.id = "no-img-note";
+            noImgNote.style.cssText = "color:#888;font-size:13px;margin:auto;";
+            leftColEl.insertBefore(noImgNote, controlsEl);
+          }
+          noImgNote.innerText = `No image uploaded for Page ${pageNum}`;
+          noImgNote.style.display = "block";
+          return;
+        }
+
+        const existingNote = document.getElementById("no-img-note");
+        if (existingNote) existingNote.style.display = "none";
+        imgEl.style.display = "block";
 
         if (cache[index]) {
           statusEl.style.display = "none";
@@ -265,10 +111,10 @@
         }
 
         statusEl.style.display = "block";
-        statusEl.innerText = `Loading page ${pageNum} of ${images.length}...`;
+        statusEl.innerText = `Loading page ${pageNum} of ${pages.length}...`;
 
         try {
-          const item = images[index];
+          const item = pageObj.image;
           const fileId = item.file_Id || item.id;
           const fileName = (item.file_Name || "image.jpg").toLowerCase();
           const mimeType = fileName.endsWith(".png") ? "image/png" : "image/jpeg";
@@ -310,21 +156,32 @@
             RecordID: currentRecordId
           });
 
-          currentRecord = recordResp.data[0];
+          const record = recordResp.data[0];
 
-          document.getElementById("badge").innerText = currentRecord.Topic || "Article";
-          document.getElementById("article-title").innerText = currentRecord.Name || "";
+          document.getElementById("badge").innerText = record.Topic || "Article";
+          document.getElementById("article-title").innerText = record.Name || "";
 
-          const imageField = currentRecord[IMAGE_FIELD_API_NAME];
-          if (!imageField || imageField.length === 0) {
-            renderRightColumn(1);
-            statusEl.style.display = "none";
-            document.getElementById("left-col").innerHTML = "<div style='color:#888;font-size:13px;'>No image uploaded</div>";
-            document.getElementById("layout").style.display = "grid";
-            return;
+          // Build pages list from Image_1..10, Subtitle_1..10, Description_1..10
+          pages = [];
+          for (let i = 1; i <= 10; i++) {
+            const imgArr = record[`Image_${i}`];
+            const sub = record[`Subtitle_${i}`] || "";
+            const desc = record[`Description_${i}`] || "";
+
+            if ((imgArr && imgArr.length > 0) || sub || desc) {
+              pages.push({
+                image: (imgArr && imgArr.length > 0) ? imgArr[0] : null,
+                subtitle: sub,
+                desc: desc
+              });
+            }
           }
 
-          images = imageField;
+          // Fallback if completely blank record
+          if (pages.length === 0) {
+            pages.push({ image: null, subtitle: "", desc: "" });
+          }
+
           currentIndex = 0;
           await loadPage(0);
 
@@ -336,4 +193,3 @@
       ZOHO.embeddedApp.init();
     }
   </script>
-</body>
