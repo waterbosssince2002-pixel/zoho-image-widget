@@ -40,10 +40,7 @@
 
   <script>
     const sdkHost = "live." + "zwidgets" + ".com";
-    const apiHost = "www." + "zohoapis" + ".com";
-    const crmHost = "crm." + "zoho" + ".com";
     const sdkUrl = "https://" + sdkHost + "/js-sdk/1.2/ZohoEmbededAppSDK.min.js";
-    const apiBase = "https://" + apiHost + "/crm/v7";
 
     const sdkScript = document.createElement("script");
     sdkScript.src = sdkUrl;
@@ -55,7 +52,7 @@
       statusEl.innerText = "Waiting for Zoho...";
 
       const IMAGE_FIELD_API_NAME = "Image_1"; 
-      const CONNECTION_NAME = "crm_image_reader";
+      const FUNCTION_NAME = "get_article_image_b64";
 
       ZOHO.embeddedApp.on("PageLoad", async function(data) {
         statusEl.innerText = "Loading chart...";
@@ -77,29 +74,34 @@
           }
 
           const fileId = imageField[0].file_Id || imageField[0].id;
-          const imgEl = document.getElementById("chart-img");
+          const fileName = (imageField[0].file_Name || "image.jpg").toLowerCase();
+          const mimeType = fileName.endsWith(".png") ? "image/png" : "image/jpeg";
 
+          const funcResp = await ZOHO.CRM.FUNCTIONS.execute(FUNCTION_NAME, {
+            arguments: JSON.stringify({
+              record_id: String(recordId),
+              file_id: String(fileId)
+            })
+          });
+
+          const b64 = funcResp && funcResp.details && funcResp.details.output;
+          if (!b64) {
+            statusEl.innerText = "Function response:\n" + JSON.stringify(funcResp, null, 2);
+            return;
+          }
+
+          const imgEl = document.getElementById("chart-img");
           imgEl.onload = function() {
             statusEl.style.display = "none";
             imgEl.style.display = "block";
           };
-
-          // Try Zoho CRM's native direct image endpoints using your active browser session
-          const crmOrigin = "https://" + crmHost;
-          const url1 = `${crmOrigin}/crm/EntityImageAttach.do?action_type=download&entity=${entityName}&id=${recordId}&encfileid=${encodeURIComponent(fileId)}`;
-          const url2 = `${crmOrigin}/crm/viewImage?module=${entityName}&recordId=${recordId}&fileId=${encodeURIComponent(fileId)}`;
-
           imgEl.onerror = function() {
-            imgEl.onerror = function() {
-              statusEl.innerText = "Direct preview blocked by browser cookies. Let me know and we will use a 5-line Zoho Function to return Base64!";
-            };
-            imgEl.src = url2;
+            statusEl.innerText = "Base64 render error. Output preview:\n" + String(b64).slice(0, 150);
           };
-
-          imgEl.src = url1;
+          imgEl.src = `data:${mimeType};base64,${b64.trim()}`;
 
         } catch (err) {
-          statusEl.innerText = "Error: " + JSON.stringify(err);
+          statusEl.innerText = "Error:\n" + JSON.stringify(err);
         }
       });
 
