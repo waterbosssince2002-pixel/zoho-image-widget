@@ -2,7 +2,6 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <script src="https://zwidgets.com"></script>
   <style>
     body {
       margin: 0;
@@ -29,27 +28,31 @@
   </style>
 </head>
 <body>
-  <div id="status">Step 1: SDK loaded, waiting for Zoho...</div>
+  <div id="status">Loading Zoho SDK...</div>
   <img id="chart-img" alt="Article Chart" />
 
   <script>
-    const statusEl = document.getElementById("status");
-    const MODULE_API_NAME = "Articles"; 
-    const IMAGE_FIELD_API_NAME = "Image_1"; 
-    const CONNECTION_NAME = "crm_image_reader";
+    const sdkScript = document.createElement("script");
+    sdkScript.src = "https://" + "https://zwidgets.com";
+    sdkScript.onload = startWidget;
+    sdkScript.onerror = function() {
+      document.getElementById("status").innerText = "Error: Could not download SDK file.";
+    };
+    document.head.appendChild(sdkScript);
 
-    // Change to "https://zohoapis.com.au" if your Zoho CRM URL is https://zoho.com.au
-    const ZOHO_API_DOMAIN = "https://zohoapis.com";
+    function startWidget() {
+      const statusEl = document.getElementById("status");
+      statusEl.innerText = "Step 1: SDK ready, waiting for Zoho...";
 
-    if (typeof ZOHO === "undefined") {
-      statusEl.innerText = "Error: Zoho SDK failed to load.";
-    } else {
+      const IMAGE_FIELD_API_NAME = "Image_1"; 
+      const CONNECTION_NAME = "crm_image_reader";
+      const ZOHO_API_DOMAIN = "https://" + "https://zohoapis.com";
+
       ZOHO.embeddedApp.on("PageLoad", async function(data) {
-        statusEl.innerText = "Step 2: Fetching record data...";
-        
+        statusEl.innerText = "Step 2: Fetching record...";
         try {
           const recordId = Array.isArray(data.EntityId) ? data.EntityId[0] : data.EntityId;
-          const entityName = data.Entity || MODULE_API_NAME;
+          const entityName = data.Entity || "Articles";
 
           const recordResp = await ZOHO.CRM.API.getRecord({
             Entity: entityName,
@@ -60,12 +63,12 @@
           const imageField = record[IMAGE_FIELD_API_NAME];
 
           if (!imageField || imageField.length === 0) {
-            statusEl.innerText = "Error: No image found in " + IMAGE_FIELD_API_NAME;
+            statusEl.innerText = "Error: No image in " + IMAGE_FIELD_API_NAME;
             return;
           }
 
           const fileId = imageField[0].file_Id || imageField[0].id;
-          statusEl.innerText = "Step 3: Downloading image file...";
+          statusEl.innerText = "Step 3: Downloading image...";
 
           const fileResp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
             url: `${ZOHO_API_DOMAIN}/crm/v7/${entityName}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`,
@@ -73,7 +76,7 @@
             param_type: 1
           });
 
-          statusEl.innerText = "Step 4: Rendering image...";
+          statusEl.innerText = "Step 4: Rendering...";
           const imgEl = document.getElementById("chart-img");
           imgEl.src = typeof fileResp === "string" ? fileResp : JSON.stringify(fileResp);
           imgEl.style.display = "block";
