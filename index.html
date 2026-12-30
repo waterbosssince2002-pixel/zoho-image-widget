@@ -21,14 +21,15 @@
       display: none;
     }
     #status {
-      color: #666;
+      color: #aaa;
       font-size: 13px;
       padding: 20px;
+      white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
-  <div id="status">Loading image...</div>
+  <div id="status">Waiting for Zoho...</div>
   <img id="chart-img" alt="Article Chart" />
 
   <script>
@@ -36,12 +37,23 @@
     const IMAGE_FIELD_API_NAME = "Image_1"; 
     const CONNECTION_NAME = "crm_image_reader";
 
+    // Check your Zoho CRM browser URL! 
+    // If it starts with https://zoho.com -> keep "https://zohoapis.com"
+    // If https://zoho.com.au -> change to "https://zohoapis.com.au"
+    // If crm.zoho.in -> change to "https://zohoapis.in"
+    // If crm.zoho.eu -> change to "https://zohoapis.eu"
+    const ZOHO_API_DOMAIN = "https://zohoapis.com";
+
     ZOHO.embeddedApp.on("PageLoad", async function(data) {
+      const statusEl = document.getElementById("status");
+      statusEl.innerText = "Fetching record...";
+      
       try {
-        const recordId = data.EntityId[0];
+        const recordId = Array.isArray(data.EntityId) ? data.EntityId[0] : data.EntityId;
+        const entityName = data.Entity || MODULE_API_NAME;
 
         const recordResp = await ZOHO.CRM.API.getRecord({
-          Entity: MODULE_API_NAME,
+          Entity: entityName,
           RecordID: recordId
         });
 
@@ -49,14 +61,15 @@
         const imageField = record[IMAGE_FIELD_API_NAME];
 
         if (!imageField || imageField.length === 0) {
-          document.getElementById("status").innerText = "No image uploaded.";
+          statusEl.innerText = "No image uploaded in " + IMAGE_FIELD_API_NAME;
           return;
         }
 
         const fileId = imageField[0].file_Id || imageField[0].id;
+        statusEl.innerText = "Downloading image...";
 
         const fileResp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
-          url: `https://zohoapis.com{MODULE_API_NAME}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`,
+          url: `${ZOHO_API_DOMAIN}/crm/v7/${entityName}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`,
           method: "GET",
           param_type: 1
         });
@@ -64,11 +77,11 @@
         const imgEl = document.getElementById("chart-img");
         imgEl.src = fileResp; 
         imgEl.style.display = "block";
-        document.getElementById("status").style.display = "none";
+        statusEl.style.display = "none";
 
       } catch (err) {
         console.error(err);
-        document.getElementById("status").innerText = "Unable to load image preview.";
+        statusEl.innerText = "Error: " + JSON.stringify(err);
       }
     });
 
