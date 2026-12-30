@@ -37,7 +37,6 @@
       align-items: center;
       background: #ffffff;
     }
-    /* Left Column: Clean Image Card */
     #left-col {
       height: 100%;
       display: flex;
@@ -48,18 +47,16 @@
       border-radius: 12px;
       padding: 20px;
       overflow: hidden;
-      position: relative;
     }
     #chart-img {
       max-width: 100%;
-      max-height: calc(100vh - 96px);
+      max-height: calc(100vh - 80px);
       width: auto;
       height: auto;
       object-fit: contain;
       border-radius: 6px;
       cursor: zoom-in;
     }
-    /* Right Column: Editorial Hierarchy */
     #right-col {
       height: 100%;
       display: flex;
@@ -72,13 +69,12 @@
       font-size: 12px;
       font-weight: 500;
       color: #9ca3af;
-      letter-spacing: 0.01em;
       margin-bottom: 10px;
       line-height: 1.4;
     }
     #article-subtitle {
       margin: 0 0 16px 0;
-      font-size: 24px;
+      font-size: 26px;
       font-weight: 700;
       color: #111827;
       line-height: 1.25;
@@ -91,7 +87,6 @@
       color: #6b7280;
       white-space: pre-wrap;
     }
-    /* Bottom Pill Page Switcher on Right */
     #controls {
       display: none;
       align-items: center;
@@ -122,7 +117,6 @@
       font-weight: 500;
       padding: 0 6px;
     }
-    /* Fullscreen Zoom Lightbox on Image Click */
     #lightbox {
       display: none;
       position: fixed;
@@ -214,11 +208,10 @@
         }
 
         const subEl = document.getElementById("article-subtitle");
-        const headingText = pageObj && pageObj.subtitle ? String(pageObj.subtitle) : articleTitle;
-        subEl.innerText = headingText;
+        subEl.innerText = (pageObj && pageObj.subtitle) ? String(pageObj.subtitle) : articleTitle;
 
         const descEl = document.getElementById("article-desc");
-        const descText = pageObj && pageObj.desc ? String(pageObj.desc) : "";
+        const descText = (pageObj && pageObj.desc) ? String(pageObj.desc) : "";
         if (descText) {
           if (/<[a-z][\s\S]*>/i.test(descText)) {
             descEl.innerHTML = descText;
@@ -335,7 +328,6 @@
           });
 
           const record = (recordResp && recordResp.data && recordResp.data[0]) || {};
-
           articleTitle = record.Name ? String(record.Name) : "Article";
 
           pages = [];
