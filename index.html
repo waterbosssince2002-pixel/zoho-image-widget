@@ -48,7 +48,7 @@
     sdkScript.src = sdkUrl;
     sdkScript.onload = startWidget;
     sdkScript.onerror = function() {
-      document.getElementById("status").innerText = "Error: Could not load " + sdkUrl;
+      document.getElementById("status").innerText = "Error: Could not load SDK";
     };
     document.head.appendChild(sdkScript);
 
@@ -79,7 +79,10 @@
           }
 
           const fileId = imageField[0].file_Id || imageField[0].id;
-          statusEl.innerText = "Step 3: Calling Connection for file " + fileId + "...";
+          const fileName = (imageField[0].file_Name || "image.png").toLowerCase();
+          const mimeType = fileName.endsWith(".jpg") || fileName.endsWith(".jpeg") ? "image/jpeg" : "image/png";
+
+          statusEl.innerText = "Step 3: Downloading via Connection...";
 
           const fileResp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
             url: `${apiBase}/${entityName}/${recordId}/actions/download_fields_attachment?fields_attachment_id=${fileId}`,
@@ -87,10 +90,43 @@
             param_type: 1
           });
 
-          statusEl.innerText = "Raw Response Type: " + typeof fileResp + "\nKeys: " + (fileResp && typeof fileResp === "object" ? Object.keys(fileResp).join(", ") : "") + "\nData: " + JSON.stringify(fileResp).slice(0, 500);
+          let rawData = fileResp;
+          if (fileResp && fileResp.details && fileResp.details.statusMessage !== undefined) {
+            rawData = fileResp.details.statusMessage;
+          }
+
+          if (typeof rawData === "object" && rawData !== null) {
+            statusEl.innerText = "API Response:\n" + JSON.stringify(rawData, null, 2);
+            return;
+          }
+
+          let imgSrc = "";
+          if (typeof rawData === "string") {
+            if (rawData.startsWith("data:image")) {
+              imgSrc = rawData;
+            } else if (/^[A-Za-z0-9+/=\r\n]+$/.test(rawData.trim().slice(0, 100))) {
+              imgSrc = `data:${mimeType};base64,${rawData.trim()}`;
+            } else {
+              let binary = "";
+              for (let i = 0; i < rawData.length; i++) {
+                binary += String.fromCharCode(rawData.charCodeAt(i) & 0xff);
+              }
+              imgSrc = `data:${mimeType};base64,${btoa(binary)}`;
+            }
+          }
+
+          const imgEl = document.getElementById("chart-img");
+          imgEl.onload = function() {
+            statusEl.style.display = "none";
+            imgEl.style.display = "block";
+          };
+          imgEl.onerror = function() {
+            statusEl.innerText = "Decode failed. Preview:\n" + String(rawData).slice(0, 200);
+          };
+          imgEl.src = imgSrc;
 
         } catch (err) {
-          statusEl.innerText = "Debug Error: " + JSON.stringify(err);
+          statusEl.innerText = "Debug Error:\n" + JSON.stringify(err);
         }
       });
 
