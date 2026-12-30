@@ -10,18 +10,18 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #f0f0f0;
+      background: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      color: #1f2937;
     }
     #status {
-      color: #ffffff;
-      background: #222;
-      border: 1px solid #444;
-      border-radius: 6px;
+      color: #4b5563;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
       font-size: 13px;
-      padding: 12px 16px;
-      margin: 20px auto;
+      padding: 12px 18px;
+      margin: 24px auto;
       max-width: 90%;
       width: fit-content;
       word-break: break-all;
@@ -31,138 +31,175 @@
       display: none;
       width: 100%;
       height: 100%;
-      padding: 16px 20px;
-      gap: 28px;
-      grid-template-columns: 1.1fr 1fr;
-      align-items: stretch;
+      padding: 28px 36px;
+      gap: 44px;
+      grid-template-columns: 1fr 1.15fr;
+      align-items: center;
+      background: #ffffff;
     }
+    /* Left Column: Soft Gray Editorial Image Card */
     #left-col {
+      height: 100%;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      padding: 12px;
+      background: #f5f6f8;
+      border-radius: 12px;
+      padding: 20px;
       overflow: hidden;
       position: relative;
     }
     #chart-img {
       max-width: 100%;
-      max-height: calc(100vh - 60px);
+      max-height: calc(100vh - 96px);
       width: auto;
       height: auto;
       object-fit: contain;
       border-radius: 6px;
     }
+    /* Minimal Pill Pagination */
     #controls {
       display: none;
       align-items: center;
-      gap: 12px;
-      margin-top: 10px;
-      background: rgba(25, 25, 25, 0.95);
-      border: 1px solid #444;
-      padding: 4px 14px;
-      border-radius: 20px;
-      color: #fff;
-      font-size: 12px;
+      gap: 10px;
+      margin-top: 14px;
     }
     #controls button {
-      background: #3a3a3a;
-      color: #fff;
+      background: #eceef1;
+      color: #374151;
       border: none;
-      border-radius: 12px;
-      padding: 4px 10px;
+      border-radius: 999px;
+      padding: 6px 16px;
       cursor: pointer;
       font-size: 12px;
+      font-weight: 500;
+      transition: background 0.15s ease;
+    }
+    #controls button:hover:not(:disabled) {
+      background: #e2e5ea;
     }
     #controls button:disabled {
-      opacity: 0.35;
+      opacity: 0.4;
       cursor: not-allowed;
     }
+    #page-info {
+      font-size: 12px;
+      color: #6b7280;
+      font-weight: 500;
+      padding: 0 4px;
+    }
+    /* Right Column: Clean Editorial Typography */
     #right-col {
+      height: 100%;
       display: flex;
       flex-direction: column;
-      justify-content: flex-start;
-      padding: 16px 20px;
+      justify-content: center;
+      padding: 12px 8px;
       overflow-y: auto;
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
     }
-    #badge-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #60a5fa;
-      background: rgba(96, 165, 250, 0.12);
-      padding: 4px 10px;
-      border-radius: 6px;
-    }
-    .page-badge {
-      color: #a7f3d0;
-      background: rgba(16, 185, 129, 0.14);
+    #meta-line {
+      font-size: 12px;
+      font-weight: 500;
+      color: #9ca3af;
+      letter-spacing: 0.02em;
+      margin-bottom: 10px;
     }
     #article-title {
-      margin: 0 0 8px 0;
-      font-size: 20px;
+      margin: 0 0 10px 0;
+      font-size: 24px;
       font-weight: 700;
-      color: #ffffff;
-      line-height: 1.3;
+      color: #111827;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
     }
     #article-subtitle {
       margin: 0 0 16px 0;
       font-size: 15px;
       font-weight: 500;
-      color: #a3b3c9;
-      line-height: 1.4;
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      color: #4b5563;
+      line-height: 1.45;
     }
     #article-desc {
-      margin: 0;
+      margin: 0 0 24px 0;
       font-size: 14px;
-      line-height: 1.65;
-      color: #dcdcdc;
+      line-height: 1.75;
+      color: #6b7280;
       white-space: pre-wrap;
+    }
+    #action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f3f4f6;
+      color: #374151;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .pill-btn:hover {
+      background: #e5e7eb;
+    }
+    /* Fullscreen Lightbox Modal when clicking "Enlarge Chart" or image */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.85);
+      z-index: 999;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    #lightbox img {
+      max-width: 95%;
+      max-height: 95%;
+      border-radius: 8px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
     }
     @media (max-width: 720px) {
       html, body { overflow-y: auto; }
-      #layout { grid-template-columns: 1fr; height: auto; }
+      #layout { grid-template-columns: 1fr; height: auto; padding: 20px; gap: 24px; }
     }
   </style>
 </head>
 <body>
-  <div id="status">Loading Zoho SDK...</div>
+  <div id="status">Loading article...</div>
 
   <div id="layout">
     <div id="left-col">
-      <img id="chart-img" alt="Article Chart" />
+      <img id="chart-img" alt="Article Chart" onclick="openLightbox()" style="cursor: zoom-in;" />
       <div id="controls">
-        <button id="prev-btn" onclick="changePage(-1)">◀ Prev</button>
-        <span id="page-info">Page 1 of 1</span>
-        <button id="next-btn" onclick="changePage(1)">Next ▶</button>
+        <button id="prev-btn" onclick="changePage(-1)">Previous</button>
+        <span id="page-info">1 / 1</span>
+        <button id="next-btn" onclick="changePage(1)">Next</button>
       </div>
     </div>
 
     <div id="right-col">
-      <div id="badge-row">
-        <span id="badge" class="badge">Article</span>
-        <span id="page-tag" class="badge page-badge" style="display:none;">Page 1</span>
-      </div>
+      <div id="meta-line">Article</div>
       <h1 id="article-title"></h1>
       <h2 id="article-subtitle"></h2>
       <div id="article-desc"></div>
+      <div id="action-row">
+        <button class="pill-btn" onclick="openLightbox()">View Full Image</button>
+      </div>
     </div>
+  </div>
+
+  <div id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" alt="Full Size Chart" />
   </div>
   <script>
     const sdkHost = "live." + "zwidgets" + ".com";
@@ -179,23 +216,33 @@
     let pages = [];
     let currentIndex = 0;
     let currentRecordId = "";
+    let topicLabel = "Article";
     const cache = {};
+
+    window.openLightbox = function() {
+      const src = document.getElementById("chart-img").src;
+      if (src) {
+        document.getElementById("lightbox-img").src = src;
+        document.getElementById("lightbox").style.display = "flex";
+      }
+    };
+
+    window.closeLightbox = function() {
+      document.getElementById("lightbox").style.display = "none";
+    };
 
     function startWidget() {
       const statusEl = document.getElementById("status");
-      statusEl.innerText = "Waiting for Zoho...";
-
       const FUNCTION_NAME = "get_article_image_b64";
 
       function renderRightColumn(pageObj, pageIndex) {
         const pageNum = pageIndex + 1;
-        const pageTagEl = document.getElementById("page-tag");
+        const metaEl = document.getElementById("meta-line");
 
         if (pages.length > 1) {
-          pageTagEl.innerText = `Page ${pageNum} of ${pages.length}`;
-          pageTagEl.style.display = "inline-block";
+          metaEl.innerText = `${topicLabel}  /  Page ${pageNum} of ${pages.length}`;
         } else {
-          pageTagEl.style.display = "none";
+          metaEl.innerText = topicLabel;
         }
 
         const subEl = document.getElementById("article-subtitle");
@@ -234,6 +281,7 @@
         const pageInfoEl = document.getElementById("page-info");
         const prevBtn = document.getElementById("prev-btn");
         const nextBtn = document.getElementById("next-btn");
+        const actionRow = document.getElementById("action-row");
 
         const pageObj = pages[index];
         const pageNum = index + 1;
@@ -242,24 +290,25 @@
 
         if (pages.length > 1) {
           controlsEl.style.display = "flex";
-          pageInfoEl.innerText = `Page ${pageNum} of ${pages.length}`;
+          pageInfoEl.innerText = `${pageNum} / ${pages.length}`;
           prevBtn.disabled = index === 0;
           nextBtn.disabled = index === pages.length - 1;
-          imgEl.style.maxHeight = "calc(100vh - 96px)";
+          imgEl.style.maxHeight = "calc(100vh - 120px)";
         } else {
           controlsEl.style.display = "none";
-          imgEl.style.maxHeight = "calc(100vh - 56px)";
+          imgEl.style.maxHeight = "calc(100vh - 80px)";
         }
 
         if (!pageObj.image) {
           statusEl.style.display = "none";
           layoutEl.style.display = "grid";
           imgEl.style.display = "none";
+          actionRow.style.display = "none";
           let noImgNote = document.getElementById("no-img-note");
           if (!noImgNote) {
             noImgNote = document.createElement("div");
             noImgNote.id = "no-img-note";
-            noImgNote.style.cssText = "color:#888;font-size:13px;margin:auto;";
+            noImgNote.style.cssText = "color:#9ca3af;font-size:13px;margin:auto;";
             leftColEl.insertBefore(noImgNote, controlsEl);
           }
           noImgNote.innerText = `No image uploaded for Page ${pageNum}`;
@@ -270,6 +319,7 @@
         const existingNote = document.getElementById("no-img-note");
         if (existingNote) existingNote.style.display = "none";
         imgEl.style.display = "block";
+        actionRow.style.display = "flex";
 
         if (cache[index]) {
           statusEl.style.display = "none";
@@ -326,7 +376,7 @@
 
           const record = recordResp.data[0];
 
-          document.getElementById("badge").innerText = record.Topic || "Article";
+          topicLabel = record.Topic || "Article";
           document.getElementById("article-title").innerText = record.Name || "";
 
           pages = [];
