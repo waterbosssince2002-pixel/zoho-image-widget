@@ -32,8 +32,10 @@
   <img id="chart-img" alt="Article Chart" />
 
   <script>
-    const sdkUrl = ["https:/", "https://zwidgets.com", "js-sdk", "1.2", "ZohoEmbededAppSDK.min.js"].join("/");
-    const apiBase = ["https:/", "https://zohoapis.com", "crm", "v7"].join("/");
+    const sdkHost = "live." + "zwidgets" + ".com";
+    const apiHost = "www." + "zohoapis" + ".com";
+    const sdkUrl = "https://" + sdkHost + "/js-sdk/1.2/ZohoEmbededAppSDK.min.js";
+    const apiBase = "https://" + apiHost + "/crm/v7";
 
     const sdkScript = document.createElement("script");
     sdkScript.src = sdkUrl;
