@@ -72,6 +72,9 @@
           }
 
           const fileId = imageField[0].file_Id || imageField[0].id;
+          const fileName = (imageField[0].file_Name || "image.png").toLowerCase();
+          const mimeType = fileName.endsWith(".jpg") || fileName.endsWith(".jpeg") ? "image/jpeg" : "image/png";
+
           statusEl.innerText = "Step 3: Downloading image...";
 
           const fileResp = await ZOHO.CRM.CONNECTION.invoke(CONNECTION_NAME, {
@@ -80,11 +83,44 @@
             param_type: 1
           });
 
-          statusEl.innerText = "Step 4: Rendering...";
+          // Unwrap Zoho's Connection response object
+          let rawData = fileResp;
+          if (fileResp && fileResp.details && fileResp.details.statusMessage !== undefined) {
+            rawData = fileResp.details.statusMessage;
+          }
+
+          // If Zoho returned an error JSON instead of image bytes, display it clearly
+          if (typeof rawData === "object" && rawData !== null) {
+            statusEl.innerText = "API Response: " + JSON.stringify(rawData, null, 2);
+            return;
+          }
+
+          // Build a valid image data URI
+          let imgSrc = "";
+          if (typeof rawData === "string") {
+            if (rawData.startsWith("data:image")) {
+              imgSrc = rawData;
+            } else if (/^[A-Za-z0-9+/=]+$/.test(rawData.trim().slice(0, 100))) {
+              imgSrc = `data:${mimeType};base64,${rawData.trim()}`;
+            } else {
+              // Convert raw binary string to base64
+              let binary = "";
+              for (let i = 0; i < rawData.length; i++) {
+                binary += String.fromCharCode(rawData.charCodeAt(i) & 0xff);
+              }
+              imgSrc = `data:${mimeType};base64,${btoa(binary)}`;
+            }
+          }
+
           const imgEl = document.getElementById("chart-img");
-          imgEl.src = typeof fileResp === "string" ? fileResp : JSON.stringify(fileResp);
-          imgEl.style.display = "block";
-          statusEl.style.display = "none";
+          imgEl.onload = function() {
+            statusEl.style.display = "none";
+            imgEl.style.display = "block";
+          };
+          imgEl.onerror = function() {
+            statusEl.innerText = "Image decode error. Preview of raw data: " + String(rawData).slice(0, 150);
+          };
+          imgEl.src = imgSrc;
 
         } catch (err) {
           statusEl.innerText = "Debug Error: " + JSON.stringify(err);
